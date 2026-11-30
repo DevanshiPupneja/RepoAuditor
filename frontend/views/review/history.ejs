@@ -1,0 +1,54 @@
+<% layout('boilerplate') -%>
+
+<div class="history-page">
+  <a href="/dashboard" class="btn-back">&larr; Back to Dashboard</a>
+  <h1>Review History</h1>
+
+  <% if (reviews.length === 0) { %>
+    <div class="empty-state">
+      <h2>No reviews yet</h2>
+      <p>Upload a project and run a review to see results here.</p>
+      <a href="/project/new" class="btn btn-primary">Upload Code</a>
+    </div>
+  <% } else { %>
+    <table class="review-table">
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th>Score</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% reviews.forEach(review => { %>
+          <% if (review.project) { %>
+          <tr>
+            <td><a href="/project/<%= review.project._id %>"><%= review.project.name %></a></td>
+            <td>
+              <% if (review.overallScore !== undefined) { %>
+                <span class="score-display score-<%= review.overallScore >= 70 ? 'good' : review.overallScore >= 40 ? 'medium' : 'bad' %>">
+                  <%= review.overallScore %>/100
+                </span>
+              <% } else { %>
+                -
+              <% } %>
+            </td>
+            <td><span class="badge badge-<%= review.status %>"><%= review.status %></span></td>
+            <td><%= review.startedAt.toLocaleDateString() %></td>
+            <td>
+              <a href="/review/<%= review._id %>" class="btn btn-outline btn-sm">View</a>
+              <% if (review.status === 'running' || review.status === 'pending') { %>
+                <form action="/review/<%= review._id %>/stop" method="POST" style="display:inline">
+                  <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Stop this review?')">Stop</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+          <% } %>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</div>

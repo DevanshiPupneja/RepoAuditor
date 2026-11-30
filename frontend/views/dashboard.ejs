@@ -1,0 +1,47 @@
+<% layout('boilerplate') -%>
+
+<div class="dashboard">
+  <div class="dashboard-header">
+    <h1>Dashboard</h1>
+    <a href="/project/new" class="btn btn-primary">Upload New Code</a>
+  </div>
+
+  <% if (projects.length === 0) { %>
+    <div class="empty-state">
+      <h2>No projects yet</h2>
+      <p>Upload your first code snippet or files to get started with AI review.</p>
+      <a href="/project/new" class="btn btn-primary">Upload Code</a>
+    </div>
+  <% } else { %>
+    <div class="project-grid">
+      <% projects.forEach(project => { %>
+        <div class="project-card">
+          <h3><a href="/project/<%= project._id %>"><%= project.name %></a></h3>
+          <p class="project-desc"><%= project.description || "No description" %></p>
+          <div class="project-meta">
+            <span class="badge badge-<%= project.status %>"><%= project.status %></span>
+            <span><%= project.files.length %> files</span>
+            <span><%= project.reviews.length %> reviews</span>
+          </div>
+          <% if (project.reviews.length > 0) { %>
+            <% const latest = project.reviews[project.reviews.length - 1]; %>
+            <% if (latest.overallScore !== undefined) { %>
+              <div class="score-display score-<%= latest.overallScore >= 70 ? 'good' : latest.overallScore >= 40 ? 'medium' : 'bad' %>">
+                Score: <%= latest.overallScore %>/100
+              </div>
+            <% } %>
+          <% } %>
+          <div class="project-actions">
+            <a href="/project/<%= project._id %>" class="btn btn-outline btn-sm">View</a>
+            <form action="/project/<%= project._id %>/review" method="POST" style="display:inline">
+              <button type="submit" class="btn btn-primary btn-sm">Run Review</button>
+            </form>
+            <form action="/project/<%= project._id %>?_method=DELETE" method="POST" style="display:inline" onsubmit="return confirm('Delete this project?')">
+              <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+            </form>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

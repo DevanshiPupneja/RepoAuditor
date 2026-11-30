@@ -1,0 +1,77 @@
+# AI Code Reviewer - microservices stack
+# Start:  docker compose up --build
+# Stop:   docker compose down
+# Open:   http://localhost:7000
+#
+# MongoDB is hosted on Atlas (ATLAS_URL in gateway/.env) - allow your IP
+# (or 0.0.0.0/0 while testing) in Atlas > Network Access.
+
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    container_name: reviewer-gateway
+    env_file: ./gateway/.env
+    environment:
+      PORT: 7000
+      CODE_ANALYSIS_SERVICE_URL: http://code-analysis-service:7001
+      SECURITY_SERVICE_URL: http://security-service:7002
+      GITHUB_SERVICE_URL: http://github-service:7003
+    ports:
+      - "7000:7000"
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      code-analysis-service:
+        condition: service_healthy
+      security-service:
+        condition: service_healthy
+      github-service:
+        condition: service_healthy
+    networks:
+      - reviewer-net
+    restart: unless-stopped
+
+  code-analysis-service:
+    build: ./services/code-analysis-service
+    container_name: reviewer-code-analysis
+    env_file: ./services/code-analysis-service/.env
+    environment:
+      PORT: 7001
+    expose:
+      - "7001"
+    networks:
+      - reviewer-net
+    restart: unless-stopped
+
+  security-service:
+    build: ./services/security-service
+    container_name: reviewer-security
+    env_file: ./services/security-service/.env
+    environment:
+      PORT: 7002
+    expose:
+      - "7002"
+    networks:
+      - reviewer-net
+    restart: unless-stopped
+
+  github-service:
+    build: ./services/github-service
+    container_name: reviewer-github
+    env_file: ./services/github-service/.env
+    environment:
+      PORT: 7003
+    expose:
+      - "7003"
+    networks:
+      - reviewer-net
+    restart: unless-stopped
+
+networks:
+  reviewer-net:
+    driver: bridge
+
+volumes:
+  uploads:

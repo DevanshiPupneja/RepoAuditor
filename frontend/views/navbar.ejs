@@ -1,0 +1,18 @@
+<nav class="navbar">
+<div class="nav-brand">
+    <a href="/">AI Code Reviewer</a>
+  </div>
+  <div class="nav-links">
+    <a href="/samples">Samples</a>
+    <% if (currentUser) { %>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/project/new">Upload Code</a>
+      <a href="/reviews">History</a>
+      <span class="nav-user">&#x25C9; <%= currentUser.username %></span>
+      <a href="/logout" class="btn btn-outline btn-sm">Logout</a>
+    <% } else { %>
+      <a href="/login">Login</a>
+      <a href="/signup" class="btn btn-primary btn-sm">Sign Up</a>
+    <% } %>
+  </div>
+</nav>

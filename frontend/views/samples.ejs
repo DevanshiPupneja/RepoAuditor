@@ -1,0 +1,48 @@
+<% layout('boilerplate') -%>
+
+<div class="samples-page">
+  <a href="/" class="btn-back">&larr; Back to Home</a>
+  <h1>Sample Code Reviews</h1>
+  <p class="page-desc">Explore these sample projects to see how our AI agents analyze code. No login required!</p>
+
+  <% if (projects.length === 0) { %>
+    <div class="empty-state">
+      <h2>No samples available yet</h2>
+      <p>Check back soon for sample code reviews.</p>
+    </div>
+  <% } else { %>
+    <div class="project-grid">
+      <% projects.forEach(project => { %>
+        <div class="project-card">
+          <h3><a href="/sample/<%= project._id %>"><%= project.name %></a></h3>
+          <p class="project-desc"><%= project.description || "No description" %></p>
+          <div class="project-meta">
+            <span class="badge badge-<%= project.status %>"><%= project.status %></span>
+            <span><%= project.files.length %> files</span>
+            <span><%= project.reviews.length %> reviews</span>
+          </div>
+          <% if (project.reviews.length > 0) { %>
+            <% const latest = project.reviews[project.reviews.length - 1]; %>
+            <% if (latest.overallScore !== undefined) { %>
+              <div class="score-display score-<%= latest.overallScore >= 70 ? 'good' : latest.overallScore >= 40 ? 'medium' : 'bad' %>">
+                Score: <%= latest.overallScore %>/100
+              </div>
+            <% } %>
+          <% } %>
+          <div class="project-actions">
+            <a href="/sample/<%= project._id %>" class="btn btn-outline btn-sm">View Details</a>
+            <% if (project.reviews.length > 0) { %>
+              <a href="/sample-review/<%= project.reviews[project.reviews.length - 1]._id %>" class="btn btn-primary btn-sm">View Review</a>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <div class="samples-cta">
+    <h2>Want to review your own code?</h2>
+    <p>Sign up for free and upload your code to get instant AI-powered feedback.</p>
+    <a href="/signup" class="btn btn-primary btn-lg">Get Started</a>
+  </div>
+</div>

@@ -1,0 +1,240 @@
+<% layout('boilerplate') -%>
+
+<div class="upload-page">
+  <a href="/dashboard" class="btn-back">&larr; Back to Dashboard</a>
+  <h1>Upload Code for Review</h1>
+  <p class="page-desc">Paste your code, upload files, or import from GitHub. Our 4 AI agents will analyze it in parallel.</p>
+
+  <form action="/project" method="POST" enctype="multipart/form-data" class="upload-form">
+    <div class="form-group">
+      <label for="name">Project Name</label>
+      <input type="text" id="name" name="name" placeholder="My Project" required />
+    </div>
+
+    <div class="form-group">
+      <label for="description">Description (optional)</label>
+      <textarea id="description" name="description" rows="2" placeholder="Brief description of your code..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="githubUrl">Or paste GitHub repository URL</label>
+      <input type="url" id="githubUrl" name="githubUrl" placeholder="https://github.com/username/repo" />
+      <small class="form-hint">We'll fetch all source files from the repository automatically</small>
+    </div>
+
+    <div class="input-section">
+      <div class="input-section-header">
+        <h3>&#x1F4DD; Paste Code</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="add-snippet-btn">+ Add Another Snippet</button>
+      </div>
+      <div id="snippets-container">
+        <div class="snippet-block" data-index="0">
+          <div class="snippet-header">
+            <input type="text" name="snippetNames[0]" placeholder="filename.js" class="snippet-name-input" />
+            <button type="button" class="snippet-remove-btn" title="Remove" style="display:none">&times;</button>
+          </div>
+          <textarea name="snippetCodes[0]" rows="10" class="code-input snippet-textarea" placeholder="Paste your code here..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-section">
+      <div class="input-section-header">
+        <h3>&#x1F4C1; Upload Files</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="add-file-btn">+ Add More Files</button>
+      </div>
+      <div id="files-container">
+        <div class="file-input-block">
+          <input type="file" name="files" class="file-input" multiple accept=".js,.ts,.jsx,.tsx,.py,.java,.go,.rb,.php,.cs,.cpp,.c,.rs,.html,.css,.sql,.sh" />
+        </div>
+      </div>
+      <small class="form-hint">Supports: .js, .ts, .py, .java, .go, .rb, .php, .cs, .cpp, .c, .rs, .html, .css, .sql, .sh (up to 20 files total)</small>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-lg btn-block">Upload &amp; Submit</button>
+  </form>
+</div>
+
+<style>
+  .input-section {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .input-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+  .input-section-header h3 {
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0;
+  }
+  .snippet-block {
+    margin-bottom: 1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem;
+    background: rgba(18, 16, 31, 0.5);
+  }
+  .snippet-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .snippet-name-input {
+    flex: 1;
+    padding: 0.4rem 0.65rem;
+    background: rgba(18, 16, 31, 0.8);
+    border: 1px solid var(--border-medium);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    font-family: 'Fira Code', 'Consolas', monospace;
+  }
+  .snippet-name-input:focus {
+    outline: none;
+    border-color: var(--accent-purple);
+    box-shadow: 0 0 0 3px rgba(139, 99, 155, 0.15);
+  }
+  .snippet-textarea {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    background: rgba(18, 16, 31, 0.6);
+    border: 1px solid var(--border-medium);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 0.85rem;
+    resize: vertical;
+  }
+  .snippet-textarea:focus {
+    outline: none;
+    border-color: var(--accent-purple);
+    box-shadow: 0 0 0 3px rgba(139, 99, 155, 0.15);
+  }
+  .snippet-remove-btn {
+    background: rgba(244, 67, 54, 0.1);
+    color: var(--accent-red);
+    border: 1px solid rgba(244, 67, 54, 0.2);
+    border-radius: var(--radius-sm);
+    width: 28px;
+    height: 28px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition-fast);
+    flex-shrink: 0;
+  }
+  .snippet-remove-btn:hover {
+    background: rgba(244, 67, 54, 0.2);
+  }
+  .file-input-block {
+    margin-bottom: 0.75rem;
+  }
+  .file-input {
+    width: 100%;
+    padding: 0.6rem 0.9rem;
+    background: rgba(18, 16, 31, 0.6);
+    border: 1px solid var(--border-medium);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .file-input::-webkit-file-upload-button {
+    background: var(--gradient-accent);
+    color: #fff;
+    border: none;
+    padding: 0.35rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 0.75rem;
+  }
+  .file-remove-btn {
+    background: rgba(244, 67, 54, 0.1);
+    color: var(--accent-red);
+    border: 1px solid rgba(244, 67, 54, 0.2);
+    border-radius: var(--radius-sm);
+    padding: 0.25rem 0.6rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+    margin-top: 0.35rem;
+    transition: all var(--transition-fast);
+  }
+  .file-remove-btn:hover {
+    background: rgba(244, 67, 54, 0.2);
+  }
+</style>
+
+<script>
+  (function() {
+    let snippetIndex = 1;
+    const snippetsContainer = document.getElementById('snippets-container');
+    const addSnippetBtn = document.getElementById('add-snippet-btn');
+
+    addSnippetBtn.addEventListener('click', function() {
+      const block = document.createElement('div');
+      block.className = 'snippet-block';
+      block.dataset.index = snippetIndex;
+      block.innerHTML =
+        '<div class="snippet-header">' +
+          '<input type="text" name="snippetNames[' + snippetIndex + ']" placeholder="filename.js" class="snippet-name-input" />' +
+          '<button type="button" class="snippet-remove-btn" title="Remove">&times;</button>' +
+        '</div>' +
+        '<textarea name="snippetCodes[' + snippetIndex + ']" rows="10" class="code-input snippet-textarea" placeholder="Paste your code here..."></textarea>';
+      snippetsContainer.appendChild(block);
+      snippetIndex++;
+      updateRemoveButtons();
+    });
+
+    snippetsContainer.addEventListener('click', function(e) {
+      if (e.target.classList.contains('snippet-remove-btn')) {
+        e.target.closest('.snippet-block').remove();
+        updateRemoveButtons();
+      }
+    });
+
+    function updateRemoveButtons() {
+      const blocks = snippetsContainer.querySelectorAll('.snippet-block');
+      blocks.forEach(function(block) {
+        const btn = block.querySelector('.snippet-remove-btn');
+        btn.style.display = blocks.length > 1 ? 'flex' : 'none';
+      });
+    }
+
+    // Dynamic file inputs
+    const filesContainer = document.getElementById('files-container');
+    const addFileBtn = document.getElementById('add-file-btn');
+
+    addFileBtn.addEventListener('click', function() {
+      const block = document.createElement('div');
+      block.className = 'file-input-block';
+      block.innerHTML =
+        '<input type="file" name="files" class="file-input" multiple accept=".js,.ts,.jsx,.tsx,.py,.java,.go,.rb,.php,.cs,.cpp,.c,.rs,.html,.css,.sql,.sh" />' +
+        '<button type="button" class="file-remove-btn">Remove</button>';
+      filesContainer.appendChild(block);
+    });
+
+    filesContainer.addEventListener('click', function(e) {
+      if (e.target.classList.contains('file-remove-btn')) {
+        const block = e.target.closest('.file-input-block');
+        if (filesContainer.querySelectorAll('.file-input-block').length > 1) {
+          block.remove();
+        } else {
+          block.querySelector('input[type="file"]').value = '';
+        }
+      }
+    });
+  })();
+</script>

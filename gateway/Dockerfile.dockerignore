@@ -1,0 +1,9 @@
+**/node_modules
+**/.env
+**/.git
+**/*.log
+uploads/*
+docs
+services
+README.md
+docker-compose.yml

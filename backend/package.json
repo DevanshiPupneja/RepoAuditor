@@ -1,0 +1,18 @@
+{
+  "name": "ai-code-reviewer-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared data layer: Mongoose models, DB connection and seed script",
+  "main": "index.js",
+  "scripts": {
+    "seed": "node init/seed.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "mongoose": "^8.9.5",
+    "passport-local-mongoose": "^8.0.0"
+  }
+}

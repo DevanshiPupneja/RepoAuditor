@@ -1,0 +1,44 @@
+<% layout('boilerplate') -%>
+
+<section class="hero">
+  <h1>AI Multi-Agent Code Reviewer</h1>
+  <p class="hero-sub">Upload your code and let 4 specialized AI agents analyze it in parallel — quality, bugs, security &amp; tests</p>
+
+  <div class="agent-cards">
+    <div class="agent-card">
+      <div class="agent-icon">&#x2728;</div>
+      <h3>Quality Analysis</h3>
+      <p>Check code quality, readability, and best practices</p>
+    </div>
+    <div class="agent-card">
+      <div class="agent-icon">&#x1F41B;</div>
+      <h3>Bug Detection</h3>
+      <p>Identify potential bugs and logic errors</p>
+    </div>
+    <div class="agent-card">
+      <div class="agent-icon">&#x1F512;</div>
+      <h3>Security Audit</h3>
+      <p>Find security vulnerabilities and risks</p>
+    </div>
+    <div class="agent-card">
+      <div class="agent-icon">&#x1F9EA;</div>
+      <h3>Test Coverage</h3>
+      <p>Analyze test coverage and suggest improvements</p>
+    </div>
+  </div>
+
+  <div class="hero-description">
+    <p>Upload your code and let our advanced AI agents analyze it for quality, bugs, security vulnerabilities, and test coverage. Get comprehensive feedback and suggestions to improve your code in seconds.</p>
+  </div>
+
+  <div class="hero-cta">
+    <% if (currentUser) { %>
+      <a href="/dashboard" class="btn btn-primary btn-lg">Go to Dashboard</a>
+    <% } else { %>
+      <a href="/signup" class="btn btn-primary btn-lg">Get Started Free</a>
+      <a href="/login" class="btn btn-outline btn-lg">Login</a>
+    <% } %>
+    <a href="/samples" class="btn btn-outline btn-lg">View Samples</a>
+  </div>
+</section>
+

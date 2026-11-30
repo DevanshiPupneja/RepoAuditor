@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#12101f" />
+  <meta name="description" content="AI Multi-Agent Code Reviewer — Upload your code and let 4 AI agents analyze it in parallel" />
+  <title>AI Code Reviewer</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <%- include('navbar') %>
+
+  <% if (success && success.length > 0) { %>
+    <div class="flash flash-success"><%= success[0] %></div>
+  <% } %>
+  <% if (error && error.length > 0) { %>
+    <div class="flash flash-error"><%= error[0] %></div>
+  <% } %>
+
+  <main class="container">
+    <%- body %>
+  </main>
+
+  <%- include('footer') %>
+</body>
+</html>

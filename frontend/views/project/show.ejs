@@ -1,0 +1,61 @@
+<% layout('boilerplate') -%>
+
+<div class="project-show">
+  <div class="project-header">
+    <h1><%= project.name %></h1>
+    <% if (!isSample) { %>
+    <div class="project-header-actions">
+      <a href="/dashboard" class="btn btn-outline">&larr; Back</a>
+      <form action="/project/<%= project._id %>/review" method="POST" style="display:inline">
+        <button type="submit" class="btn btn-primary">Run AI Review</button>
+      </form>
+      <form action="/project/<%= project._id %>?_method=DELETE" method="POST" style="display:inline" onsubmit="return confirm('Remove this project?')">
+        <button type="submit" class="btn btn-danger">Remove</button>
+      </form>
+    </div>
+    <% } else { %>
+    <div class="project-header-actions">
+      <a href="/samples" class="btn btn-outline">&larr; Back to Samples</a>
+    </div>
+    <% } %>
+  </div>
+
+  <% if (project.description) { %>
+    <p class="project-desc-full"><%= project.description %></p>
+  <% } %>
+
+  <div class="project-info">
+    <span class="badge badge-<%= project.status %>"><%= project.status %></span>
+    <span>Created: <%= project.createdAt.toLocaleDateString() %></span>
+    <% if (project.owner) { %>
+      <span>By: <%= project.owner.username %></span>
+    <% } %>
+  </div>
+
+  <% if (project.files.length > 0) { %>
+    <h2>Files (<%= project.files.length %>)</h2>
+    <% project.files.forEach(file => { %>
+      <div class="file-section">
+        <h3><%= file.filename %> <span class="badge"><%= file.language %></span></h3>
+        <pre class="code-block"><code><%= file.content %></code></pre>
+      </div>
+    <% }) %>
+  <% } %>
+
+  <% if (project.reviews.length > 0) { %>
+    <h2>Reviews (<%= project.reviews.length %>)</h2>
+    <% project.reviews.forEach(review => { %>
+      <div class="review-summary-card">
+        <a href="<%= isSample ? '/sample-review/' : '/review/' %><%= review._id %>" class="review-link">
+          <span class="badge badge-<%= review.status %>"><%= review.status %></span>
+          <span><%= review.startedAt.toLocaleString() %></span>
+          <% if (review.overallScore !== undefined) { %>
+            <span class="score-display score-<%= review.overallScore >= 70 ? 'good' : review.overallScore >= 40 ? 'medium' : 'bad' %>">
+              <%= review.overallScore %>/100
+            </span>
+          <% } %>
+        </a>
+      </div>
+    <% }) %>
+  <% } %>
+</div>

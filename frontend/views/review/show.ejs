@@ -1,0 +1,518 @@
+<% layout('boilerplate') -%>
+
+<div class="review-page">
+  <a href="<%= review.project ? '/project/' + review.project._id : '/dashboard' %>" class="btn-back">&larr; Back</a>
+  <div class="review-header">
+    <div class="review-header-top">
+      <h1>Review Results</h1>
+      <% if (review.project && (review.status === 'completed' || review.status === 'failed' || review.status === 'cancelled')) { %>
+        <form method="POST" action="/project/<%= review.project._id %>/review" class="run-review-form">
+          <button type="submit" class="btn btn-primary">🔄 Run New Review</button>
+        </form>
+      <% } else if (review.status === 'running' || review.status === 'pending') { %>
+        <form method="POST" action="/review/<%= review._id %>/stop" class="run-review-form">
+          <button type="submit" class="btn btn-danger" onclick="return confirm('Stop this review?')">⏹️ Stop Review</button>
+        </form>
+      <% } %>
+    </div>
+    <% if (review.project) { %>
+      <p>Project: <a href="/project/<%= review.project._id %>"><%= review.project.name %></a></p>
+    <% } else { %>
+      <p>Project: <em>(deleted)</em></p>
+    <% } %>
+    <div class="review-meta">
+      <span class="badge badge-<%= review.status %>"><%= review.status %></span>
+      <span>Started: <%= review.startedAt.toLocaleString() %></span>
+      <% if (review.completedAt) { %>
+        <span>Completed: <%= review.completedAt.toLocaleString() %></span>
+      <% } %>
+    </div>
+  </div>
+
+  <% if (review.project) { %>
+    <div class="project-description-card">
+      <div class="pdc-header">
+        <h2>Project Overview</h2>
+      </div>
+      <div class="pdc-body">
+        <% const proj = review.project; %>
+        <% if (review.projectAnalysis) { %>
+          <div class="pdc-analysis">
+            <span class="pdc-analysis-icon">🤖</span>
+            <p class="pdc-analysis-text"><%= review.projectAnalysis %></p>
+          </div>
+        <% } else if (proj.description) { %>
+          <p class="pdc-desc"><%= proj.description %></p>
+        <% } %>
+        <div class="pdc-stats">
+          <div class="pdc-stat">
+            <span class="pdc-stat-icon">📁</span>
+            <div>
+              <span class="pdc-stat-value"><%= proj.files ? proj.files.length : 0 %></span>
+              <span class="pdc-stat-label">Files</span>
+            </div>
+          </div>
+          <% if (proj.files && proj.files.length > 0) { %>
+            <div class="pdc-stat">
+              <span class="pdc-stat-icon">💻</span>
+              <div>
+                <% const langs = [...new Set(proj.files.map(f => f.language).filter(Boolean))]; %>
+                <span class="pdc-stat-value"><%= langs.join(', ') || 'Unknown' %></span>
+                <span class="pdc-stat-label">Languages</span>
+              </div>
+            </div>
+          <% } %>
+          <% if (proj.codeSnippet && proj.codeSnippet.length > 0) { %>
+            <div class="pdc-stat">
+              <span class="pdc-stat-icon">📝</span>
+              <div>
+                <span class="pdc-stat-value"><%= proj.codeSnippet.split('\n').length %></span>
+                <span class="pdc-stat-label">Lines of Code</span>
+              </div>
+            </div>
+          <% } %>
+          <div class="pdc-stat">
+            <span class="pdc-stat-icon">📅</span>
+            <div>
+              <span class="pdc-stat-value"><%= proj.createdAt.toLocaleDateString() %></span>
+              <span class="pdc-stat-label">Uploaded</span>
+            </div>
+          </div>
+        </div>
+        <% if (proj.files && proj.files.length > 0) { %>
+          <div class="pdc-files">
+            <strong>Files:</strong>
+            <span class="pdc-file-list"><%= proj.files.map(f => f.filename).join(', ') %></span>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  <% } %>
+
+  <% if (review.status === 'running' || review.status === 'pending') { %>
+    <div class="review-loading">
+      <div class="spinner"></div>
+      <h2>AI Agents are analyzing your code...</h2>
+      <div class="elapsed-timer">
+        <span class="timer-icon">⏱️</span>
+        <span>Time elapsed: </span>
+        <strong id="elapsed-time">0s</strong>
+      </div>
+      <p class="loading-estimate">Estimated time: ~30s - 2 minutes</p>
+      <p class="auto-refresh-note">Page will auto-refresh every 10 seconds</p>
+      
+      <%
+        // Count completed agents
+        const completedAgents = review.agents ? review.agents.filter(a => a.status === 'completed').length : 0;
+        const totalAgents = 4;
+        const progressPercent = Math.round((completedAgents / totalAgents) * 100);
+      %>
+      
+      <div class="progress-section">
+        <div class="progress-bar-container">
+          <div class="progress-bar" style="width: <%= progressPercent %>%"></div>
+        </div>
+        <p class="progress-text"><%= completedAgents %> of <%= totalAgents %> agents completed</p>
+      </div>
+      
+      <div class="agents-status-grid">
+        <% if (review.agents && review.agents.length > 0) { %>
+          <% review.agents.forEach(agent => { %>
+            <div class="agent-status-card">
+              <span class="agent-status-icon">
+                <% if (agent.agentName === 'quality') { %>🔍<% } %>
+                <% if (agent.agentName === 'bug') { %>🐛<% } %>
+                <% if (agent.agentName === 'security') { %>🔒<% } %>
+                <% if (agent.agentName === 'test') { %>🧪<% } %>
+              </span>
+              <span class="agent-status-name">
+                <% if (agent.agentName === 'quality') { %>Quality Reviewer<% } %>
+                <% if (agent.agentName === 'bug') { %>Bug Detector<% } %>
+                <% if (agent.agentName === 'security') { %>Security Auditor<% } %>
+                <% if (agent.agentName === 'test') { %>Test Generator<% } %>
+              </span>
+              <% if (agent.status === 'completed') { %>
+                <span class="badge badge-completed">✅ Done (<%= agent.score %>/100)</span>
+              <% } else if (agent.status === 'error') { %>
+                <span class="badge badge-failed">❌ Error</span>
+              <% } else if (agent.status === 'running') { %>
+                <span class="badge badge-running">⏳ Analyzing...</span>
+              <% } else { %>
+                <span class="badge badge-pending">⏸️ Waiting</span>
+              <% } %>
+            </div>
+          <% }) %>
+        <% } else { %>
+          <div class="agent-status-card">
+            <span class="agent-status-icon">🔍</span>
+            <span class="agent-status-name">Quality Reviewer</span>
+            <span class="badge badge-running">⏳ Starting...</span>
+          </div>
+          <div class="agent-status-card">
+            <span class="agent-status-icon">🐛</span>
+            <span class="agent-status-name">Bug Detector</span>
+            <span class="badge badge-pending">⏸️ Waiting</span>
+          </div>
+          <div class="agent-status-card">
+            <span class="agent-status-icon">🔒</span>
+            <span class="agent-status-name">Security Auditor</span>
+            <span class="badge badge-pending">⏸️ Waiting</span>
+          </div>
+          <div class="agent-status-card">
+            <span class="agent-status-icon">🧪</span>
+            <span class="agent-status-name">Test Generator</span>
+            <span class="badge badge-pending">⏸️ Waiting</span>
+          </div>
+        <% } %>
+      </div>
+      
+      <% if (completedAgents > 0) { %>
+        <div class="partial-results">
+          <h3>📊 Results so far</h3>
+          <div class="partial-results-grid">
+            <% review.agents.filter(a => a.status === 'completed').forEach(agent => { %>
+              <div class="partial-result-card">
+                <div class="prc-header">
+                  <span class="prc-icon">
+                    <% if (agent.agentName === 'quality') { %>🔍<% } %>
+                    <% if (agent.agentName === 'bug') { %>🐛<% } %>
+                    <% if (agent.agentName === 'security') { %>🔒<% } %>
+                    <% if (agent.agentName === 'test') { %>🧪<% } %>
+                  </span>
+                  <span class="prc-name">
+                    <% if (agent.agentName === 'quality') { %>Quality<% } %>
+                    <% if (agent.agentName === 'bug') { %>Bugs<% } %>
+                    <% if (agent.agentName === 'security') { %>Security<% } %>
+                    <% if (agent.agentName === 'test') { %>Tests<% } %>
+                  </span>
+                  <span class="prc-score score-<%= agent.score >= 70 ? 'good' : agent.score >= 40 ? 'medium' : 'bad' %>">
+                    <%= agent.score %>/100
+                  </span>
+                </div>
+                <p class="prc-summary"><%= agent.summary %></p>
+                <% if (agent.findings && agent.findings.length > 0) { %>
+                  <span class="prc-findings"><%= agent.findings.length %> issue<%= agent.findings.length !== 1 ? 's' : '' %> found</span>
+                <% } %>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  <% } else if (review.status === 'completed') { %>
+
+    <div class="overall-score">
+      <div class="score-circle score-<%= review.overallScore >= 70 ? 'good' : review.overallScore >= 40 ? 'medium' : 'bad' %>">
+        <span class="score-number"><%= review.overallScore %></span>
+        <span class="score-label">/100</span>
+      </div>
+      <p class="overall-summary"><%= review.overallSummary %></p>
+    </div>
+
+    <div class="agents-overview">
+      <h3 class="agents-overview-title">Agent Results</h3>
+      <div class="agents-grid">
+        <% review.agents.forEach(agent => { %>
+          <%
+            var agentInfo = {
+              quality: { icon: '🔍', label: 'Quality Reviewer', desc: 'Readability, best practices & maintainability' },
+              bug: { icon: '🐛', label: 'Bug Detector', desc: 'Logic errors, null issues & race conditions' },
+              security: { icon: '🔒', label: 'Security Auditor', desc: 'Injection, auth & data exposure' },
+              test: { icon: '🧪', label: 'Test Generator', desc: 'Auto-generated unit tests' }
+            }[agent.agentName] || { icon: '🤖', label: agent.agentName, desc: '' };
+          %>
+          <div class="agent-grid-card" onclick="showTab('<%= agent.agentName %>')">
+            <div class="agc-top">
+              <span class="agc-icon"><%= agentInfo.icon %></span>
+              <div class="agc-score score-<%= agent.score >= 70 ? 'good' : agent.score >= 40 ? 'medium' : 'bad' %>">
+                <%= agent.score %>/100
+              </div>
+            </div>
+            <h4 class="agc-label"><%= agentInfo.label %></h4>
+            <p class="agc-desc"><%= agentInfo.desc %></p>
+            <% if (agent.findings && agent.findings.length > 0) { %>
+              <span class="agc-findings"><%= agent.findings.length %> finding<%= agent.findings.length !== 1 ? 's' : '' %></span>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+
+    <div class="agent-tabs">
+      <button class="tab-btn active" onclick="showTab('quality')">🔍 Quality</button>
+      <button class="tab-btn" onclick="showTab('bug')">🐛 Bugs</button>
+      <button class="tab-btn" onclick="showTab('security')">🔒 Security</button>
+      <button class="tab-btn" onclick="showTab('test')">🧪 Tests</button>
+    </div>
+
+    <% review.agents.forEach(agent => { %>
+      <div class="agent-tab-content" id="tab-<%= agent.agentName %>">
+        <div class="agent-result">
+          <div class="agent-result-header">
+            <h2>
+              <% if (agent.agentName === 'quality') { %>🔍 Quality Reviewer<% } %>
+              <% if (agent.agentName === 'bug') { %>🐛 Bug Detector<% } %>
+              <% if (agent.agentName === 'security') { %>🔒 Security Auditor<% } %>
+              <% if (agent.agentName === 'test') { %>🧪 Test Generator<% } %>
+            </h2>
+            <div class="agent-score score-<%= agent.score >= 70 ? 'good' : agent.score >= 40 ? 'medium' : 'bad' %>">
+              <%= agent.score %>/100
+            </div>
+          </div>
+
+          <%
+            const agentDetails = {
+              quality: {
+                desc: 'Analyzes code readability, structure, best practices, and maintainability',
+                checks: ['Naming conventions', 'Code clarity', 'Comments & documentation', 'DRY principle', 'Design patterns', 'Error handling', 'Performance'],
+                status: agent.status
+              },
+              bug: {
+                desc: 'Detects logic errors, null/undefined issues, race conditions, and edge cases',
+                checks: ['Logic errors', 'Null/undefined issues', 'Type errors', 'Edge cases', 'Race conditions', 'Resource leaks', 'Error handling'],
+                status: agent.status
+              },
+              security: {
+                desc: 'Identifies injection flaws, authentication issues, and data exposure risks',
+                checks: ['SQL/NoSQL injection', 'Authentication flaws', 'Hardcoded secrets', 'Access control', 'CSRF/CORS issues', 'Input validation', 'Cryptography'],
+                status: agent.status
+              },
+              test: {
+                desc: 'Generates comprehensive unit tests covering happy paths and edge cases',
+                checks: ['Happy path tests', 'Edge cases', 'Error handling tests', 'Boundary conditions', 'Test coverage', 'Test framework compatibility'],
+                status: agent.status
+              }
+            };
+            const detail = agentDetails[agent.agentName] || agentDetails.quality;
+          %>
+
+          <div class="agent-detail-section">
+            <p class="agent-description"><%= detail.desc %></p>
+            
+            <div class="agent-status-badge">
+              <% if (agent.status === 'completed') { %>
+                <span class="status-icon">✅</span>
+                <span class="status-text">Analysis Complete</span>
+              <% } else if (agent.status === 'error') { %>
+                <span class="status-icon">❌</span>
+                <span class="status-text">Analysis Failed</span>
+              <% } else { %>
+                <span class="status-icon">⏳</span>
+                <span class="status-text">Running Analysis</span>
+              <% } %>
+            </div>
+
+            <% if (agent.status === 'completed') { %>
+              <div class="analysis-checks">
+                <h4>What was checked:</h4>
+                <div class="checks-grid">
+                  <% detail.checks.forEach(check => { %>
+                    <div class="check-item">
+                      <span class="check-icon">✓</span>
+                      <span class="check-text"><%= check %></span>
+                    </div>
+                  <% }) %>
+                </div>
+              </div>
+
+              <div class="agent-summary-box">
+                <h4>📊 Summary</h4>
+                <p><%= agent.summary %></p>
+              </div>
+
+              <% if (agent.findings && agent.findings.length > 0) { %>
+                <%
+                  const critical = agent.findings.filter(f => f.severity === 'critical').length;
+                  const high = agent.findings.filter(f => f.severity === 'high').length;
+                  const medium = agent.findings.filter(f => f.severity === 'medium').length;
+                  const low = agent.findings.filter(f => f.severity === 'low').length;
+                  const info = agent.findings.filter(f => f.severity === 'info').length;
+                %>
+                <div class="findings-summary">
+                  <h4>📋 Findings Overview</h4>
+                  <div class="severity-stats">
+                    <% if (critical > 0) { %>
+                      <div class="severity-stat critical">
+                        <span class="stat-number"><%= critical %></span>
+                        <span class="stat-label">Critical</span>
+                      </div>
+                    <% } %>
+                    <% if (high > 0) { %>
+                      <div class="severity-stat high">
+                        <span class="stat-number"><%= high %></span>
+                        <span class="stat-label">High</span>
+                      </div>
+                    <% } %>
+                    <% if (medium > 0) { %>
+                      <div class="severity-stat medium">
+                        <span class="stat-number"><%= medium %></span>
+                        <span class="stat-label">Medium</span>
+                      </div>
+                    <% } %>
+                    <% if (low > 0) { %>
+                      <div class="severity-stat low">
+                        <span class="stat-number"><%= low %></span>
+                        <span class="stat-label">Low</span>
+                      </div>
+                    <% } %>
+                    <% if (info > 0) { %>
+                      <div class="severity-stat info">
+                        <span class="stat-number"><%= info %></span>
+                        <span class="stat-label">Info</span>
+                      </div>
+                    <% } %>
+                  </div>
+                </div>
+
+                <div class="findings-list">
+                  <h4>🔍 Detailed Findings (<%= agent.findings.length %>)</h4>
+                  <% agent.findings.forEach((finding, idx) => { %>
+                    <div class="finding severity-<%= finding.severity %>">
+                      <div class="finding-header">
+                        <span class="finding-number">#<%= idx + 1 %></span>
+                        <span class="severity-badge"><%= finding.severity.toUpperCase() %></span>
+                        <strong class="finding-title"><%= finding.title %></strong>
+                        <% if (finding.file) { %>
+                          <span class="finding-file">📄 <%= finding.file %></span>
+                        <% } %>
+                        <% if (finding.line) { %>
+                          <span class="finding-line">Line <%= finding.line %></span>
+                        <% } %>
+                      </div>
+                      <div class="finding-body">
+                        <p class="finding-description"><%= finding.description %></p>
+                        <% if (finding.suggestion) { %>
+                          <div class="suggestion">
+                            <span class="suggestion-icon">💡</span>
+                            <div>
+                              <strong>Suggestion:</strong>
+                              <p><%= finding.suggestion %></p>
+                            </div>
+                          </div>
+                        <% } %>
+                      </div>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } else { %>
+                <div class="no-findings">
+                  <span class="no-findings-icon">🎉</span>
+                  <p>No issues found! Your code looks great.</p>
+                </div>
+              <% } %>
+
+              <% if (agent.generatedTests) { %>
+                <div class="generated-tests-section">
+                  <h4>🧪 Generated Test Code</h4>
+                  <p class="tests-description">The following unit tests were automatically generated based on your code:</p>
+                  <pre class="code-block"><code><%= agent.generatedTests %></code></pre>
+                </div>
+              <% } %>
+
+            <% } else if (agent.status === 'error') { %>
+              <div class="error-box">
+                <span class="error-icon">⚠️</span>
+                <div>
+                  <strong>Analysis Failed</strong>
+                  <p><%= agent.summary || 'An error occurred during analysis. Please try running the review again.' %></p>
+                </div>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    <% }) %>
+
+  <% } else if (review.status === 'failed') { %>
+    <div class="review-error">
+      <h2>Review Failed</h2>
+      <p>Something went wrong during the analysis. Please try again.</p>
+    </div>
+  <% } else if (review.status === 'cancelled') { %>
+    <div class="review-cancelled">
+      <div class="cancelled-icon">⏹️</div>
+      <h2>Review Cancelled</h2>
+      <p>This review was stopped before completion.</p>
+      <% if (review.agents && review.agents.length > 0) { %>
+        <% const completedAgents = review.agents.filter(a => a.status === 'completed'); %>
+        <% if (completedAgents.length > 0) { %>
+          <div class="partial-results">
+            <h3>📊 Partial Results (<%= completedAgents.length %> of 4 agents completed)</h3>
+            <div class="partial-results-grid">
+              <% completedAgents.forEach(agent => { %>
+                <div class="partial-result-card">
+                  <div class="prc-header">
+                    <span class="prc-icon">
+                      <% if (agent.agentName === 'quality') { %>🔍<% } %>
+                      <% if (agent.agentName === 'bug') { %>🐛<% } %>
+                      <% if (agent.agentName === 'security') { %>🔒<% } %>
+                      <% if (agent.agentName === 'test') { %>🧪<% } %>
+                    </span>
+                    <span class="prc-name">
+                      <% if (agent.agentName === 'quality') { %>Quality<% } %>
+                      <% if (agent.agentName === 'bug') { %>Bugs<% } %>
+                      <% if (agent.agentName === 'security') { %>Security<% } %>
+                      <% if (agent.agentName === 'test') { %>Tests<% } %>
+                    </span>
+                    <span class="prc-score score-<%= agent.score >= 70 ? 'good' : agent.score >= 40 ? 'medium' : 'bad' %>">
+                      <%= agent.score %>/100
+                    </span>
+                  </div>
+                  <p class="prc-summary"><%= agent.summary %></p>
+                  <% if (agent.findings && agent.findings.length > 0) { %>
+                    <span class="prc-findings"><%= agent.findings.length %> issue<%= agent.findings.length !== 1 ? 's' : '' %> found</span>
+                  <% } %>
+                </div>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+
+<script>
+function showTab(name) {
+  document.querySelectorAll('.agent-tab-content').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).style.display = 'block';
+  // Find and activate the correct tab button
+  const tabBtn = document.querySelector('.tab-btn[onclick*="' + name + '"]');
+  if (tabBtn) tabBtn.classList.add('active');
+  // Scroll to tabs section
+  document.querySelector('.agent-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+// Show first tab by default
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.agent-tab-content').forEach((el, i) => {
+    el.style.display = i === 0 ? 'block' : 'none';
+  });
+
+  // Live timer for running reviews
+  const status = '<%= review.status %>';
+  if (status === 'running' || status === 'pending') {
+    const startTime = new Date('<%= review.startedAt.toISOString() %>').getTime();
+    const timerEl = document.getElementById('elapsed-time');
+    
+    function updateTimer() {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      if (elapsed < 60) {
+        timerEl.textContent = elapsed + 's';
+      } else {
+        const mins = Math.floor(elapsed / 60);
+        const secs = elapsed % 60;
+        timerEl.textContent = mins + 'm ' + secs + 's';
+      }
+    }
+    
+    updateTimer();
+    setInterval(updateTimer, 1000);
+    
+    // Auto-refresh every 10 seconds
+    setTimeout(() => {
+      window.location.reload();
+    }, 10000);
+  }
+});
+</script>
